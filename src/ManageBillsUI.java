@@ -1,7 +1,7 @@
 package ui;
 
 import database.DBConnection;
-import utils.ExportPDF;
+import util.PDFExporter;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -14,20 +14,45 @@ public class ManageBillsUI extends JFrame {
     private DefaultTableModel model;
     private JButton backButton, addBillButton, exportPDFButton;
 
+    private JLabel totalPaidLabel;
+    private JLabel totalUnpaidLabel;
+    private JLabel totalUnitsLabel;
+
     public ManageBillsUI() {
         setTitle("Manage Bills");
-        setSize(800, 450);
+        setSize(800, 500);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout());
 
+        // Table setup
         model = new DefaultTableModel(new String[]{"Bill ID", "Customer ID", "Amount", "Units", "Month", "Paid"}, 0);
         table = new JTable(model);
-        loadBills();
 
         JScrollPane scrollPane = new JScrollPane(table);
         add(scrollPane, BorderLayout.CENTER);
 
+        // Summary labels panel
+        JPanel summaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 10));
+        totalPaidLabel = new JLabel("Total Paid Amount: 0 BDT");
+        totalUnpaidLabel = new JLabel("Total Unpaid Amount: 0 BDT");
+        totalUnitsLabel = new JLabel("Total Units: 0");
+
+        Font summaryFont = new Font("Arial", Font.BOLD, 14);
+        totalPaidLabel.setFont(summaryFont);
+        totalUnpaidLabel.setFont(summaryFont);
+        totalUnitsLabel.setFont(summaryFont);
+
+        summaryPanel.add(totalPaidLabel);
+        summaryPanel.add(totalUnpaidLabel);
+        summaryPanel.add(totalUnitsLabel);
+
+        add(summaryPanel, BorderLayout.NORTH);
+
+        // Load data after labels created
+        loadBills();
+
+        // Buttons panel
         JPanel buttonPanel = new JPanel();
 
         addBillButton = new JButton("Add Bill");
@@ -54,6 +79,10 @@ public class ManageBillsUI extends JFrame {
     private void loadBills() {
         model.setRowCount(0);
 
+        double totalPaid = 0;
+        double totalUnpaid = 0;
+        int totalUnits = 0;
+
         try (Connection conn = DBConnection.getConnection()) {
             String sql = "SELECT * FROM bills";
             PreparedStatement stmt = conn.prepareStatement(sql);
@@ -61,15 +90,35 @@ public class ManageBillsUI extends JFrame {
 
             while (rs.next()) {
                 Vector<Object> row = new Vector<>();
-                row.add(rs.getString("bill_id"));
-                row.add(rs.getString("customer_id"));
-                row.add(rs.getDouble("amount"));
-                row.add(rs.getInt("units"));
-                row.add(rs.getInt("month"));
-                row.add(rs.getBoolean("paid") ? "Paid" : "Unpaid");
+                String billId = rs.getString("bill_id");
+                String customerId = rs.getString("customer_id");
+                double amount = rs.getDouble("amount");
+                int units = rs.getInt("units");
+                int month = rs.getInt("month");
+                boolean paid = rs.getBoolean("paid");
+
+                row.add(billId);
+                row.add(customerId);
+                row.add(amount);
+                row.add(units);
+                row.add(month);
+                row.add(paid ? "Paid" : "Unpaid");
 
                 model.addRow(row);
+
+                totalUnits += units;
+                if (paid) {
+                    totalPaid += amount;
+                } else {
+                    totalUnpaid += amount;
+                }
             }
+
+            // Update labels
+            totalPaidLabel.setText("Total Paid Amount: " + totalPaid + " BDT");
+            totalUnpaidLabel.setText("Total Unpaid Amount: " + totalUnpaid + " BDT");
+            totalUnitsLabel.setText("Total Units: " + totalUnits);
+
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Error loading bills: " + e.getMessage());
         }
@@ -78,7 +127,6 @@ public class ManageBillsUI extends JFrame {
     private void addBill() {
         JTextField billIdField = new JTextField();
         JTextField customerIdField = new JTextField();
-        JTextField amountField = new JTextField();
         JTextField unitField = new JTextField();
         JTextField monthField = new JTextField();
         JCheckBox paidBox = new JCheckBox("Paid");
@@ -86,7 +134,6 @@ public class ManageBillsUI extends JFrame {
         Object[] fields = {
                 "Bill ID:", billIdField,
                 "Customer ID:", customerIdField,
-                "Amount:", amountField,
                 "Units:", unitField,
                 "Month:", monthField,
                 paidBox
@@ -97,7 +144,6 @@ public class ManageBillsUI extends JFrame {
             try {
                 String billId = billIdField.getText().trim();
                 String customerId = customerIdField.getText().trim();
-                double amount = Double.parseDouble(amountField.getText().trim());
                 int units = Integer.parseInt(unitField.getText().trim());
                 int month = Integer.parseInt(monthField.getText().trim());
                 boolean paid = paidBox.isSelected();
@@ -106,6 +152,15 @@ public class ManageBillsUI extends JFrame {
                     JOptionPane.showMessageDialog(this, "Bill ID and Customer ID cannot be empty!");
                     return;
                 }
+
+                // Calculate amount based on unit tiers
+                double baseRate = 15;
+                double extraRate = 0;
+                if (units > 300) extraRate = 15;
+                else if (units > 200) extraRate = 10;
+                else if (units > 100) extraRate = 5;
+
+                double amount = units * (baseRate + extraRate);
 
                 try (Connection conn = DBConnection.getConnection()) {
                     String sql = "INSERT INTO bills (bill_id, customer_id, amount, units, month, paid) VALUES (?, ?, ?, ?, ?, ?)";
@@ -118,11 +173,11 @@ public class ManageBillsUI extends JFrame {
                     stmt.setBoolean(6, paid);
                     stmt.executeUpdate();
 
-                    JOptionPane.showMessageDialog(this, "Bill added successfully!");
+                    JOptionPane.showMessageDialog(this, "Bill added successfully! Amount calculated: " + amount + " BDT");
                     loadBills();
                 }
             } catch (NumberFormatException nfe) {
-                JOptionPane.showMessageDialog(this, "Please enter valid numeric values for amount, units, and month.");
+                JOptionPane.showMessageDialog(this, "Please enter valid numeric values for units and month.");
             } catch (SQLException sqle) {
                 JOptionPane.showMessageDialog(this, "Database error: " + sqle.getMessage());
             }
@@ -143,7 +198,7 @@ public class ManageBillsUI extends JFrame {
         int month = Integer.parseInt(model.getValueAt(selectedRow, 4).toString());
         boolean paid = model.getValueAt(selectedRow, 5).toString().equalsIgnoreCase("Paid");
 
-        ExportPDF.exportBillToPDF(billId, customerId, amount, units, month, paid);
+        PDFExporter.exportBill(billId, customerId, amount, units, month, paid ? "Paid" : "Unpaid");
 
         JOptionPane.showMessageDialog(this, "PDF exported successfully!");
     }

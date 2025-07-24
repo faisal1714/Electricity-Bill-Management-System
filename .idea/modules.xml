@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/Electricity Bill Management Sys.iml" filepath="$PROJECT_DIR$/Electricity Bill Management Sys.iml" />
+      <module fileurl="file://D:/IIUC 3rd Semester course/CSE-2340 Software Development/javafx-sdk-24.0.2/lib/lib.iml" filepath="D:/IIUC 3rd Semester course/CSE-2340 Software Development/javafx-sdk-24.0.2/lib/lib.iml" />
     </modules>
   </component>
 </project>

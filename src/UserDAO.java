@@ -1,12 +1,10 @@
-import database.DBConnection;
+package dao;
+import model.User;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import database.DBConnection;
+import java.sql.*;
 
 public class UserDAO {
-
-    // লগইন চেক করার ফাংশন
     public User login(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
         try (Connection conn = DBConnection.getConnection();

@@ -20,7 +20,7 @@ public class ManageCustomerUI extends JFrame {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout());
 
-        model = new DefaultTableModel(new String[]{"Customer ID", "Name"}, 0);
+        model = new DefaultTableModel(new String[]{"Customer ID", "Name", "Address", "Email"}, 0);
         table = new JTable(model);
         loadCustomers();
 
@@ -58,6 +58,8 @@ public class ManageCustomerUI extends JFrame {
                 Vector<Object> row = new Vector<>();
                 row.add(rs.getString("customer_id"));
                 row.add(rs.getString("name"));
+                row.add(rs.getString("address"));
+                row.add(rs.getString("email"));
                 model.addRow(row);
             }
         } catch (SQLException e) {
@@ -68,16 +70,22 @@ public class ManageCustomerUI extends JFrame {
     private void addCustomer() {
         JTextField idField = new JTextField();
         JTextField nameField = new JTextField();
+        JTextField addressField = new JTextField();
+        JTextField emailField = new JTextField();
 
         Object[] fields = {
                 "Customer ID:", idField,
-                "Name:", nameField
+                "Name:", nameField,
+                "Address:", addressField,
+                "Email:", emailField
         };
 
         int result = JOptionPane.showConfirmDialog(this, fields, "Add New Customer", JOptionPane.OK_CANCEL_OPTION);
         if (result == JOptionPane.OK_OPTION) {
             String id = idField.getText().trim();
             String name = nameField.getText().trim();
+            String address = addressField.getText().trim();
+            String email = emailField.getText().trim();
 
             if (id.isEmpty() || name.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Customer ID and Name cannot be empty!");
@@ -85,10 +93,12 @@ public class ManageCustomerUI extends JFrame {
             }
 
             try (Connection conn = DBConnection.getConnection()) {
-                String sql = "INSERT INTO customers (customer_id, name) VALUES (?, ?)";
+                String sql = "INSERT INTO customers (customer_id, name, address, email) VALUES (?, ?, ?, ?)";
                 PreparedStatement stmt = conn.prepareStatement(sql);
                 stmt.setString(1, id);
                 stmt.setString(2, name);
+                stmt.setString(3, address);
+                stmt.setString(4, email);
                 stmt.executeUpdate();
 
                 JOptionPane.showMessageDialog(this, "Customer added successfully!");

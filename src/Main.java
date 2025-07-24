@@ -1,9 +1,10 @@
 package main;
 
-import ui.LoginForm;
+import ui.LoginUI;
 
 public class Main {
     public static void main(String[] args) {
-        new LoginForm();
+        // প্রথমেই LoginUI চালু হবে
+        new LoginUI();
     }
 }
