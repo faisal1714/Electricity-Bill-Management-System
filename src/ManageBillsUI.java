@@ -5,6 +5,7 @@ import util.PDFExporter;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.sql.*;
 import java.util.Vector;
@@ -12,33 +13,42 @@ import java.util.Vector;
 public class ManageBillsUI extends JFrame {
     private JTable table;
     private DefaultTableModel model;
-    private JButton backButton, addBillButton, exportPDFButton;
-
-    private JLabel totalPaidLabel;
-    private JLabel totalUnpaidLabel;
-    private JLabel totalUnitsLabel;
+    private JLabel totalPaidLabel, totalUnpaidLabel, totalUnitsLabel;
 
     public ManageBillsUI() {
         setTitle("Manage Bills");
-        setSize(800, 500);
+        setSize(850, 550);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
 
-        // Table setup
+        // 🌆 Background setup
+        ImageIcon bgIcon = new ImageIcon("resources/backgrounds/managebill2.jpg");
+        BackgroundPanel bgPanel = new BackgroundPanel(bgIcon.getImage());
+        bgPanel.setLayout(new BorderLayout());
+
+        // 📊 Table setup
         model = new DefaultTableModel(new String[]{"Bill ID", "Customer ID", "Amount", "Units", "Month", "Paid"}, 0);
         table = new JTable(model);
+        table.setRowHeight(25);
+        table.setFont(new Font("Times New Roman", Font.PLAIN, 14));
+        table.setForeground(Color.DARK_GRAY);
+        table.setBackground(new Color(255, 255, 255, 0)); // semi-transparent background
+        ((DefaultTableCellRenderer) table.getDefaultRenderer(Object.class)).setOpaque(false);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        add(scrollPane, BorderLayout.CENTER);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setOpaque(false);
+        bgPanel.add(scrollPane, BorderLayout.CENTER);
 
-        // Summary labels panel
+        // 📦 Summary panel
         JPanel summaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 10));
-        totalPaidLabel = new JLabel("Total Paid Amount: 0 BDT");
-        totalUnpaidLabel = new JLabel("Total Unpaid Amount: 0 BDT");
+        summaryPanel.setOpaque(false);
+
+        Font summaryFont = new Font("Segoe UI", Font.BOLD, 14);
+        totalPaidLabel = new JLabel("Total Paid: 0 BDT");
+        totalUnpaidLabel = new JLabel("Total Unpaid: 0 BDT");
         totalUnitsLabel = new JLabel("Total Units: 0");
 
-        Font summaryFont = new Font("Arial", Font.BOLD, 14);
         totalPaidLabel.setFont(summaryFont);
         totalUnpaidLabel.setFont(summaryFont);
         totalUnitsLabel.setFont(summaryFont);
@@ -47,21 +57,18 @@ public class ManageBillsUI extends JFrame {
         summaryPanel.add(totalUnpaidLabel);
         summaryPanel.add(totalUnitsLabel);
 
-        add(summaryPanel, BorderLayout.NORTH);
+        bgPanel.add(summaryPanel, BorderLayout.NORTH);
 
-        // Load data after labels created
-        loadBills();
+        // 📥 Button panel
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        buttonPanel.setOpaque(false);
 
-        // Buttons panel
-        JPanel buttonPanel = new JPanel();
+        JButton addBillButton = createStyledButton("Add Bill", new Color(91, 203, 108));
+        JButton exportPDFButton = createStyledButton("Export to PDF", new Color(70, 146, 234));
+        JButton backButton = createStyledButton("Back to Dashboard", new Color(238, 72, 72));
 
-        addBillButton = new JButton("Add Bill");
         addBillButton.addActionListener(e -> addBill());
-
-        exportPDFButton = new JButton("Export Selected Bill to PDF");
         exportPDFButton.addActionListener(e -> exportSelectedBillToPDF());
-
-        backButton = new JButton("Back to Dashboard");
         backButton.addActionListener(e -> {
             dispose();
             new Dashboard("admin");
@@ -71,14 +78,26 @@ public class ManageBillsUI extends JFrame {
         buttonPanel.add(exportPDFButton);
         buttonPanel.add(backButton);
 
-        add(buttonPanel, BorderLayout.SOUTH);
+        bgPanel.add(buttonPanel, BorderLayout.SOUTH);
 
+        loadBills();
+        add(bgPanel);
         setVisible(true);
+    }
+
+    private JButton createStyledButton(String text, Color bgColor) {
+        JButton button = new JButton(text);
+        button.setFocusPainted(false);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        button.setBackground(bgColor);
+        button.setForeground(Color.WHITE);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        return button;
     }
 
     private void loadBills() {
         model.setRowCount(0);
-
         double totalPaid = 0;
         double totalUnpaid = 0;
         int totalUnits = 0;
@@ -107,18 +126,13 @@ public class ManageBillsUI extends JFrame {
                 model.addRow(row);
 
                 totalUnits += units;
-                if (paid) {
-                    totalPaid += amount;
-                } else {
-                    totalUnpaid += amount;
-                }
+                if (paid) totalPaid += amount;
+                else totalUnpaid += amount;
             }
 
-            // Update labels
-            totalPaidLabel.setText("Total Paid Amount: " + totalPaid + " BDT");
-            totalUnpaidLabel.setText("Total Unpaid Amount: " + totalUnpaid + " BDT");
+            totalPaidLabel.setText("Total Paid: " + totalPaid + " BDT");
+            totalUnpaidLabel.setText("Total Unpaid: " + totalUnpaid + " BDT");
             totalUnitsLabel.setText("Total Units: " + totalUnits);
-
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Error loading bills: " + e.getMessage());
         }
@@ -153,7 +167,6 @@ public class ManageBillsUI extends JFrame {
                     return;
                 }
 
-                // Calculate amount based on unit tiers
                 double baseRate = 15;
                 double extraRate = 0;
                 if (units > 300) extraRate = 15;
@@ -173,11 +186,11 @@ public class ManageBillsUI extends JFrame {
                     stmt.setBoolean(6, paid);
                     stmt.executeUpdate();
 
-                    JOptionPane.showMessageDialog(this, "Bill added successfully! Amount calculated: " + amount + " BDT");
+                    JOptionPane.showMessageDialog(this, "Bill added successfully! Amount: " + amount + " BDT");
                     loadBills();
                 }
             } catch (NumberFormatException nfe) {
-                JOptionPane.showMessageDialog(this, "Please enter valid numeric values for units and month.");
+                JOptionPane.showMessageDialog(this, "Enter valid numbers for Units and Month.");
             } catch (SQLException sqle) {
                 JOptionPane.showMessageDialog(this, "Database error: " + sqle.getMessage());
             }
@@ -185,21 +198,36 @@ public class ManageBillsUI extends JFrame {
     }
 
     private void exportSelectedBillToPDF() {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow == -1) {
+        int row = table.getSelectedRow();
+        if (row == -1) {
             JOptionPane.showMessageDialog(this, "Please select a bill to export.");
             return;
         }
 
-        String billId = model.getValueAt(selectedRow, 0).toString();
-        String customerId = model.getValueAt(selectedRow, 1).toString();
-        double amount = Double.parseDouble(model.getValueAt(selectedRow, 2).toString());
-        int units = Integer.parseInt(model.getValueAt(selectedRow, 3).toString());
-        int month = Integer.parseInt(model.getValueAt(selectedRow, 4).toString());
-        boolean paid = model.getValueAt(selectedRow, 5).toString().equalsIgnoreCase("Paid");
+        String billId = model.getValueAt(row, 0).toString();
+        String customerId = model.getValueAt(row, 1).toString();
+        double amount = Double.parseDouble(model.getValueAt(row, 2).toString());
+        int units = Integer.parseInt(model.getValueAt(row, 3).toString());
+        int month = Integer.parseInt(model.getValueAt(row, 4).toString());
+        String paidStatus = model.getValueAt(row, 5).toString();
 
-        PDFExporter.exportBill(billId, customerId, amount, units, month, paid ? "Paid" : "Unpaid");
-
+        PDFExporter.exportBill(billId, customerId, amount, units, month, paidStatus);
         JOptionPane.showMessageDialog(this, "PDF exported successfully!");
+    }
+
+    // 🌄 Custom panel for background image
+    static class BackgroundPanel extends JPanel {
+        private final Image backgroundImage;
+
+        public BackgroundPanel(Image image) {
+            this.backgroundImage = image;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+        }
     }
 }

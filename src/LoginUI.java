@@ -14,7 +14,7 @@ public class LoginUI extends JFrame {
     private JCheckBox showPassword;
 
     public LoginUI() {
-        setTitle("Electricity Bill Login");
+        setTitle("Electricity Bill Management Login");
         setSize(500, 350);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -22,7 +22,7 @@ public class LoginUI extends JFrame {
 
         // Background panel
         JPanel backgroundPanel = new JPanel() {
-            private Image bgImage = new ImageIcon("src/main/resources/backgrounds/loginbg.jpg").getImage();
+            private Image bgImage = new ImageIcon("resources/backgrounds/loginbg.jpg").getImage();
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);

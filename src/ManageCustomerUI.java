@@ -3,6 +3,7 @@ package ui;
 import database.DBConnection;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.sql.*;
@@ -12,27 +13,54 @@ public class ManageCustomerUI extends JFrame {
     private JTable table;
     private DefaultTableModel model;
     private JButton addButton, backButton;
+    private Image backgroundImage;
 
     public ManageCustomerUI() {
         setTitle("Manage Customers");
-        setSize(700, 400);
+        setSize(800, 500);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
 
+        // Load background image
+        backgroundImage = new ImageIcon("resources/backgrounds/managecus.png").getImage(); // ✅ Path correct করো
+
+        // Custom background panel
+        JPanel backgroundPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
+        backgroundPanel.setLayout(new BorderLayout());
+        setContentPane(backgroundPanel);
+
+        // Table setup
         model = new DefaultTableModel(new String[]{"Customer ID", "Name", "Address", "Email"}, 0);
         table = new JTable(model);
-        loadCustomers();
+        table.setOpaque(false);
+        ((DefaultTableCellRenderer) table.getDefaultRenderer(Object.class)).setOpaque(false);
+        table.setForeground(Color.BLACK);
+        table.setFont(new Font("Times New Roman", Font.BOLD, 14));
+        table.setRowHeight(25);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        add(scrollPane, BorderLayout.CENTER);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("Customer List"));
+        backgroundPanel.add(scrollPane, BorderLayout.CENTER);
 
-        JPanel buttonPanel = new JPanel();
+        // Button panel
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        buttonPanel.setOpaque(false);
 
         addButton = new JButton("Add Customer");
-        addButton.addActionListener(e -> addCustomer());
-
         backButton = new JButton("Back to Dashboard");
+
+        styleButton(addButton);
+        styleButton(backButton);
+
+        addButton.addActionListener(e -> addCustomer());
         backButton.addActionListener(e -> {
             dispose();
             new Dashboard("admin");
@@ -40,20 +68,26 @@ public class ManageCustomerUI extends JFrame {
 
         buttonPanel.add(addButton);
         buttonPanel.add(backButton);
+        backgroundPanel.add(buttonPanel, BorderLayout.SOUTH);
 
-        add(buttonPanel, BorderLayout.SOUTH);
-
+        loadCustomers();
         setVisible(true);
+    }
+
+    private void styleButton(JButton button) {
+        button.setFocusPainted(false);
+        button.setBackground(new Color(238, 72, 72));
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        button.setPreferredSize(new Dimension(160, 40));
     }
 
     private void loadCustomers() {
         model.setRowCount(0);
-
         try (Connection conn = DBConnection.getConnection()) {
             String sql = "SELECT * FROM customers";
             PreparedStatement stmt = conn.prepareStatement(sql);
             ResultSet rs = stmt.executeQuery();
-
             while (rs.next()) {
                 Vector<Object> row = new Vector<>();
                 row.add(rs.getString("customer_id"));

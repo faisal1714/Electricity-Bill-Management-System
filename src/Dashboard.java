@@ -17,7 +17,7 @@ public class Dashboard extends JFrame {
         setLocationRelativeTo(null);
 
         // Load background image
-        ImageIcon bgIcon = new ImageIcon("src/main/resources/backgrounds/dash.jpg");  // Change this path to your image location
+        ImageIcon bgIcon = new ImageIcon("resources/backgrounds/dash.jpg");  // Change this path to your image location
         BackgroundPanel bgPanel = new BackgroundPanel(bgIcon.getImage());
 
         // Add components on top
